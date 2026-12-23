@@ -3,6 +3,8 @@
 
 "scalr" is a command-line tool that communicates directly with the Scalr API.
 
+Scalr is a drop-in upgrade to Terraform Cloud.
+
 ## Installation
 
 ### Homebrew (macOS/Linux)
