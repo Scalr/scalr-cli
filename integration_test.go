@@ -94,7 +94,7 @@ func Test_Tags(t *testing.T) {
 	_, output, err := run_test(t, "list-tags")
 
 	if err != nil {
-		t.Fatalf(output.String())
+		t.Fatal(output.String())
 	}
 
 	for _, child := range output.Children() {
@@ -109,7 +109,7 @@ func Test_Tags(t *testing.T) {
 	_, output, err = run_test(t, "create-tag", "-name="+name)
 
 	if err != nil {
-		t.Fatalf(output.String())
+		t.Fatal(output.String())
 	}
 
 	tag_id := output.Search("id").Data().(string)
@@ -119,7 +119,7 @@ func Test_Tags(t *testing.T) {
 	message, output, err := run_test(t, "get-tag", "-tag="+tag_id)
 
 	if err != nil {
-		t.Fatalf(message)
+		t.Fatal(message)
 	}
 
 	if output.Search("name").Data().(string) != name {
@@ -131,7 +131,7 @@ func Test_Tags(t *testing.T) {
 	message, _, err = run_test(t, "update-tag", "-tag="+tag_id, "-name="+name+"-2")
 
 	if err != nil {
-		t.Fatalf(message)
+		t.Fatal(message)
 	}
 
 	t.Log("Delete tag")
@@ -139,7 +139,7 @@ func Test_Tags(t *testing.T) {
 	message, _, err = run_test(t, "delete-tag", "-tag="+tag_id)
 
 	if err != nil {
-		t.Fatalf(message)
+		t.Fatal(message)
 	}
 
 	t.Log("Confirm tag deletion")
@@ -163,7 +163,7 @@ func Test_Environment(t *testing.T) {
 	_, output, err := run_test(t, "list-environments")
 
 	if err != nil {
-		t.Fatalf(output.String())
+		t.Fatal(output.String())
 	}
 
 	for _, child := range output.Children() {
@@ -178,7 +178,7 @@ func Test_Environment(t *testing.T) {
 	_, output, err = run_test(t, "create-environment", "-name="+name)
 
 	if err != nil {
-		t.Fatalf(output.String())
+		t.Fatal(output.String())
 	}
 
 	env_id := output.Search("id").Data().(string)
@@ -192,7 +192,7 @@ func Test_Environment(t *testing.T) {
 	message, output, err := run_test(t, "get-environment", "-environment="+env_id)
 
 	if err != nil {
-		t.Fatalf(message)
+		t.Fatal(message)
 	}
 
 	if output.Search("name").Data().(string) != name {
@@ -218,7 +218,7 @@ func Test_Environment(t *testing.T) {
 	message, _, err = run_test(t, "delete-environment", "-environment="+env_id)
 
 	if err != nil {
-		t.Fatalf(message)
+		t.Fatal(message)
 	}
 
 	t.Log("Confirm environment deletion")
@@ -241,7 +241,7 @@ func Test_Workspace(t *testing.T) {
 	_, output, err := run_test(t, "create-environment", "-name="+environment_name)
 
 	if err != nil {
-		t.Fatalf(output.String())
+		t.Fatal(output.String())
 	}
 
 	env_id := output.Search("id").Data().(string)
@@ -255,7 +255,7 @@ func Test_Workspace(t *testing.T) {
 	_, output, err = run_test(t, "create-workspace", "-environment-id="+env_id, "-name="+workspace_name)
 
 	if err != nil {
-		t.Fatalf(output.String())
+		t.Fatal(output.String())
 	}
 
 	workspace_id := output.Search("id").Data().(string)
@@ -269,7 +269,7 @@ func Test_Workspace(t *testing.T) {
 	message, output, err := run_test(t, "get-workspace", "-workspace="+workspace_id)
 
 	if err != nil {
-		t.Fatalf(message)
+		t.Fatal(message)
 	}
 
 	if output.Search("name").Data().(string) != workspace_name {
@@ -281,7 +281,7 @@ func Test_Workspace(t *testing.T) {
 	_, output, err = run_test(t, "update-workspace", "-workspace="+workspace_id, "-name="+workspace_name+"-2")
 
 	if err != nil {
-		t.Fatalf(output.String())
+		t.Fatal(output.String())
 	}
 
 	t.Log("Lock workspace")
@@ -289,7 +289,7 @@ func Test_Workspace(t *testing.T) {
 	_, output, err = run_test(t, "lock-workspace", "-workspace="+workspace_id)
 
 	if err != nil {
-		t.Fatalf(output.String())
+		t.Fatal(output.String())
 	}
 
 	t.Log("Unlock workspace")
@@ -297,7 +297,7 @@ func Test_Workspace(t *testing.T) {
 	_, output, err = run_test(t, "unlock-workspace", "-workspace="+workspace_id)
 
 	if err != nil {
-		t.Fatalf(output.String())
+		t.Fatal(output.String())
 	}
 
 	//resync-workspace
@@ -309,7 +309,7 @@ func Test_Workspace(t *testing.T) {
 	message, _, err = run_test(t, "delete-workspace", "-workspace="+workspace_id)
 
 	if err != nil {
-		t.Fatalf(message)
+		t.Fatal(message)
 	}
 
 	t.Log("Confirm workspace deletion")
@@ -325,7 +325,7 @@ func Test_Workspace(t *testing.T) {
 	message, _, err = run_test(t, "delete-environment", "-environment="+env_id)
 
 	if err != nil {
-		t.Fatalf(message)
+		t.Fatal(message)
 	}
 
 }
