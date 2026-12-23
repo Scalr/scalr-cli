@@ -4,6 +4,8 @@ go 1.23.0
 
 toolchain go1.24.1
 
+godebug tlsmlkem=1
+
 require (
 	github.com/Jeffail/gabs/v2 v2.7.0
 	github.com/getkin/kin-openapi v0.131.0
