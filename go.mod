@@ -1,10 +1,6 @@
 module scalr.io/cli
 
-go 1.23.0
-
-toolchain go1.24.1
-
-godebug tlsmlkem=1
+go 1.27.5
 
 require (
 	github.com/Jeffail/gabs/v2 v2.7.0
