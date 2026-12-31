@@ -3,44 +3,59 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/json"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"net/http"
 	"os"
 	"runtime"
 	"strings"
 
-	"github.com/Jeffail/gabs/v2"
+	"golang.org/x/mod/semver"
 )
 
-func runUpdate() {
-	response, err := http.Get("https://api.github.com/repos/Scalr/scalr-cli/releases/latest")
-	checkErr(err)
+func fetchUpdate(url string) ([]byte, error) {
+	response, err := scalrHTTPClient.Get(url)
+	if err != nil {
+		return nil, err
+	}
 	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("GET %s: %s", url, response.Status)
+	}
+	return io.ReadAll(response.Body)
+}
 
-	body, err := ioutil.ReadAll(response.Body)
+func runUpdate() {
+	body, err := fetchUpdate("https://api.github.com/repos/" + cliRepo + "/releases/latest")
 	checkErr(err)
+	var release struct {
+		Tag string `json:"tag_name"`
+	}
+	checkErr(json.Unmarshal(body, &release))
 
-	data, err := gabs.ParseJSON(body)
-	checkErr(err)
-
-	latest := strings.TrimLeft(data.Search("tag_name").Data().(string), "v")
-
-	if latest == versionCLI {
-		fmt.Printf("Binary is already at latest version, which is %s \n", versionCLI)
-		os.Exit(0)
+	tag := release.Tag
+	if tag == "" || semver.Canonical(tag) != tag || semver.Prerelease(tag) != "" {
+		checkErr(fmt.Errorf("invalid stable release tag %q", tag))
+	}
+	current := "v" + strings.TrimPrefix(versionCLI, "v")
+	if !semver.IsValid(current) {
+		checkErr(fmt.Errorf("cannot determine installed version from %q", versionCLI))
+	}
+	latest := strings.TrimPrefix(tag, "v")
+	switch semver.Compare(tag, current) {
+	case -1:
+		checkErr(fmt.Errorf("refusing to downgrade from %s to %s", current, tag))
+	case 0:
+		fmt.Printf("Binary is already at latest version, which is %s \n", latest)
+		return
 	}
 
-	fmt.Printf("Latest version is %s, which is different from current installed version %s. \n", latest, versionCLI)
-
 	fmt.Printf("Downloading version %s... \n", latest)
-
-	resp, err := http.Get("https://github.com/Scalr/scalr-cli/releases/download/v" + latest + "/scalr-cli_" + latest + "_" + runtime.GOOS + "_" + runtime.GOARCH + ".zip")
+	filename := fmt.Sprintf("scalr-cli_%s_%s_%s.zip", latest, runtime.GOOS, runtime.GOARCH)
+	body, err = fetchUpdate("https://github.com/" + cliRepo + "/releases/download/" + tag + "/" + filename)
 	checkErr(err)
-	defer resp.Body.Close()
-
-	body, err = ioutil.ReadAll(resp.Body)
-	checkErr(err)
+	checkErr(verifyUpdate(tag, filename, body))
 
 	zipReader, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
 	checkErr(err)
@@ -57,7 +72,7 @@ func runUpdate() {
 		checkErr(err)
 		defer f.Close()
 
-		unzippedFileBytes, err := ioutil.ReadAll(f)
+		unzippedFileBytes, err := io.ReadAll(f)
 		checkErr(err)
 
 		e, err := os.Executable()
