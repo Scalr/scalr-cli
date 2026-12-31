@@ -5,10 +5,10 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -48,6 +48,8 @@ type Parameter struct {
 	location    string
 	value       *string
 }
+
+var accountHost = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{2,48}[a-z0-9]\.scalr\.io$`)
 
 // Command aliases: short names for frequently used commands.
 // Targets must match an actual operation ID (kebab-case) from the OpenAPI spec.
@@ -498,26 +500,27 @@ func parseCommand(out OutputOptions, page PaginationOptions) {
 				}
 			}
 
-			// Special case for assume-service-account.
 			if command == "assume-service-account" {
-				// Extract hostname from parameter
-				email := flags["service-account-email"].value
-
-				parts := strings.Split(*email, "@")
-				if len(parts) != 2 || parts[1] == "" {
-					fmt.Fprintln(os.Stderr, "Error: Invalid service account email format")
+				// The request body can come from flags or stdin.
+				payload, err := gabs.ParseJSON([]byte(body))
+				checkErr(err)
+				email, _ := payload.Path("service-account-email").Data().(string)
+				name, host, ok := strings.Cut(email, "@")
+				host = strings.ToLower(host)
+				if !ok || name == "" || !accountHost.MatchString(host) {
+					fmt.Fprintln(os.Stderr, "Error: Expected a service account email at <account>.scalr.io")
 					os.Exit(ExitError)
 				}
 
-				host := parts[1]
-
-				// Validate hostname to prevent SSRF attacks
-				if !isValidExternalHost(host) {
-					fmt.Fprintf(os.Stderr, "Error: Invalid hostname '%s' extracted from service account email\n", host)
-					os.Exit(ExitError)
-				}
-
+				// Authenticate only with the OIDC ID token and keep it on this account host.
 				ScalrHostname = host
+				ScalrToken = ""
+				scalrHTTPClient.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+					if req.URL.Scheme != "https" || req.URL.Host != host || len(via) >= 10 {
+						return http.ErrUseLastResponse
+					}
+					return nil
+				}
 			}
 
 			// Detect resource type from the x-resource extension (used for table column defaults).
@@ -556,27 +559,6 @@ func shortenName(flagName string) string {
 	flagName = strings.TrimPrefix(flagName, "data-")
 
 	return flagName
-}
-
-// isValidExternalHost rejects hostnames that point to localhost or private networks to prevent SSRF
-func isValidExternalHost(host string) bool {
-	// Must contain at least one dot (reject "localhost", single-label names)
-	if !strings.Contains(host, ".") {
-		return false
-	}
-
-	// Reject if it parses as an IP address (we expect a domain name)
-	if ip := net.ParseIP(host); ip != nil {
-		return false
-	}
-
-	// Reject well-known localhost aliases
-	lower := strings.ToLower(host)
-	if strings.HasSuffix(lower, ".localhost") || strings.HasSuffix(lower, ".local") {
-		return false
-	}
-
-	return true
 }
 
 // Make a request to the Scalr API
