@@ -78,16 +78,16 @@ func TestShortenName(t *testing.T) {
 	}
 }
 
-func TestIsValidExternalHost(t *testing.T) {
+func TestAccountHost(t *testing.T) {
 	tests := []struct {
 		name string
 		host string
 		want bool
 	}{
-		// Valid hosts
-		{"scalr.io", "scalr.io", true},
-		{"subdomain", "example.scalr.io", true},
-		{"deep subdomain", "a.b.c.d.scalr.io", true},
+		{"customer subdomain", "example.scalr.io", true},
+		{"unrelated domain", "example.com", false},
+		{"bare domain", "scalr.io", false},
+		{"deep subdomain", "a.b.c.d.scalr.io", false},
 
 		// Invalid: no dot (single-label)
 		{"localhost", "localhost", false},
@@ -103,13 +103,12 @@ func TestIsValidExternalHost(t *testing.T) {
 		// Invalid: localhost suffixes
 		{"scalr.localhost", "scalr.localhost", false},
 		{"test.local", "test.local", false},
-		{"uppercase localhost", "DEV.LOCALHOST", false},
 		{"mixed case local", "Host.Local", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := isValidExternalHost(tt.host); got != tt.want {
-				t.Errorf("isValidExternalHost(%q) = %v, want %v", tt.host, got, tt.want)
+			if got := accountHost.MatchString(tt.host); got != tt.want {
+				t.Errorf("accountHost.MatchString(%q) = %v, want %v", tt.host, got, tt.want)
 			}
 		})
 	}
